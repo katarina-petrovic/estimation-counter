@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Story Point Calculator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f3f4f6;
+            font-family: Arial, sans-serif;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 460px;
+            padding: 30px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+
+        .description {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #374151;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 17px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+        }
+
+        .estimated {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 10px;
+            color: #374151;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .reset {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 8px;
+            background: #6366f1;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .reset:hover {
+            background: #4f46e5;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <h2>Story Point Calculator</h2>
+
+    <p class="description">
+        Change any field and all other values will be calculated automatically.
+    </p>
+
+    <div class="field">
+        <label for="developerTime">Developer Time</label>
+        <input type="text" id="developerTime"
+               placeholder="e.g. 6h 30m">
+    </div>
+
+    <div class="field">
+        <label for="qaTime">QA Time</label>
+        <input type="text" id="qaTime"
+               placeholder="e.g. 2h 10m">
+    </div>
+
+    <div class="field">
+        <label for="storyPoints">Story Points</label>
+        <input type="text" id="storyPoints"
+               placeholder="e.g. 1.5">
+    </div>
+
+    <div class="field">
+        <label for="estimatedTime">Estimated Time</label>
+        <input type="text" id="estimatedTime"
+               class="estimated"
+               placeholder="e.g. 8h 0m">
+    </div>
+
+    <div class="result">
+        <div>1 Story Point = 8 hours (480 minutes)</div>
+        <div>Developer allocation = 75%</div>
+        <div>QA allocation = 25%</div>
+    </div>
+
+    <button class="reset" onclick="resetCalculator()">
+        Reset Calculator
+    </button>
+
+</div>
+
+<script>
+    const developerInput = document.getElementById("developerTime");
+    const qaInput = document.getElementById("qaTime");
+    const storyPointsInput = document.getElementById("storyPoints");
+    const estimatedInput = document.getElementById("estimatedTime");
+
+    const HOURS_PER_SP = 8;
+    const DEVELOPER_PERCENTAGE = 0.75;
+    const QA_PERCENTAGE = 0.25;
+
+    // Convert text time into minutes
+    function parseTime(value) {
+
+        value = value.trim().toLowerCase();
+
+        if (!value) return null;
+
+        // Supports: 6h 30m, 6h, 30m
+        const timeMatch = value.match(
+            /^(?:(\d+(?:[.,]\d+)?)\s*h)?\s*(?:(\d+(?:[.,]\d+)?)\s*m)?$/
+        );
+
+        if (timeMatch && (timeMatch[1] || timeMatch[2])) {
+            const hours = parseFloat(
+                (timeMatch[1] || "0").replace(",", ".")
+            );
+
+            const minutes = parseFloat(
+                (timeMatch[2] || "0").replace(",", ".")
+            );
+
+            return hours * 60 + minutes;
+        }
+
+        // Supports decimal hours: 6.5 or 6,5
+        const number = parseFloat(value.replace(",", "."));
+
+        if (Number.isFinite(number) && number >= 0) {
+            return number * 60;
+        }
+
+        return null;
+    }
+
+    // Convert minutes into readable hours and minutes
+    function formatTime(totalMinutes) {
+
+        const rounded = Math.round(totalMinutes);
+
+        const hours = Math.floor(rounded / 60);
+        const minutes = rounded % 60;
+
+        return `${hours}h ${minutes}m`;
+    }
+
+    function formatNumber(value) {
+        return Number(value.toFixed(2)).toString();
+    }
+
+    function calculate(source) {
+
+        let estimatedMinutes;
+
+        if (source === developerInput) {
+
+            const developerMinutes = parseTime(developerInput.value);
+
+            if (developerMinutes === null) return;
+
+            estimatedMinutes = developerMinutes / DEVELOPER_PERCENTAGE;
+
+        } else if (source === qaInput) {
+
+            const qaMinutes = parseTime(qaInput.value);
+
+            if (qaMinutes === null) return;
+
+            estimatedMinutes = qaMinutes / QA_PERCENTAGE;
+
+        } else if (source === storyPointsInput) {
+
+            const points = parseFloat(
+                storyPointsInput.value.replace(",", ".")
+            );
+
+            if (!Number.isFinite(points) || points < 0) return;
+
+            estimatedMinutes = points * HOURS_PER_SP * 60;
+
+        } else if (source === estimatedInput) {
+
+            estimatedMinutes = parseTime(estimatedInput.value);
+
+            if (estimatedMinutes === null) return;
+        }
+
+        const developerMinutes =
+            estimatedMinutes * DEVELOPER_PERCENTAGE;
+
+        const qaMinutes =
+            estimatedMinutes * QA_PERCENTAGE;
+
+        const storyPoints =
+            estimatedMinutes / (HOURS_PER_SP * 60);
+
+        // Update all other fields
+        if (source !== developerInput) {
+            developerInput.value = formatTime(developerMinutes);
+        }
+
+        if (source !== qaInput) {
+            qaInput.value = formatTime(qaMinutes);
+        }
+
+        if (source !== storyPointsInput) {
+            storyPointsInput.value = formatNumber(storyPoints);
+        }
+
+        if (source !== estimatedInput) {
+            estimatedInput.value = formatTime(estimatedMinutes);
+        }
+    }
+
+    developerInput.addEventListener("input", () => calculate(developerInput));
+    qaInput.addEventListener("input", () => calculate(qaInput));
+    storyPointsInput.addEventListener("input", () => calculate(storyPointsInput));
+    estimatedInput.addEventListener("input", () => calculate(estimatedInput));
+
+    function resetCalculator() {
+        developerInput.value = "";
+        qaInput.value = "";
+        storyPointsInput.value = "";
+        estimatedInput.value = "";
+    }
+
+</script>
+
+</body>
+</html>
